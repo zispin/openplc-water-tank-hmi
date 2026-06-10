@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="520" viewBox="0 0 1100 520">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/>
+    </marker>
+    <style>
+      .box { fill: #f8f9fa; stroke: #222; stroke-width: 2; rx: 16; }
+      .title { font-family: Arial, sans-serif; font-size: 26px; font-weight: 700; fill: #111; }
+      .body { font-family: Arial, sans-serif; font-size: 18px; fill: #222; }
+      .small { font-family: Arial, sans-serif; font-size: 15px; fill: #333; }
+      .arrow { stroke: #333; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .dashed { stroke-dasharray: 7 7; }
+    </style>
+  </defs>
+
+  <rect x="45" y="85" width="280" height="310" class="box"/>
+  <text x="185" y="130" text-anchor="middle" class="title">Simulated Field</text>
+  <text x="70" y="175" class="body">• Tank level sensor</text>
+  <text x="70" y="215" class="body">• Pump actuator</text>
+  <text x="70" y="255" class="body">• Drain valve actuator</text>
+  <text x="70" y="310" class="small">No physical hardware needed.</text>
+  <text x="70" y="337" class="small">The PLC simulates process</text>
+  <text x="70" y="364" class="small">dynamics once per second.</text>
+
+  <rect x="410" y="85" width="280" height="310" class="box"/>
+  <text x="550" y="130" text-anchor="middle" class="title">OpenPLC Runtime</text>
+  <text x="435" y="175" class="body">• PLC scan cycle</text>
+  <text x="435" y="215" class="body">• Hysteresis control</text>
+  <text x="435" y="255" class="body">• Pump/valve interlocks</text>
+  <text x="435" y="295" class="body">• Alarm bits</text>
+  <text x="435" y="345" class="small">Modbus TCP server</text>
+  <text x="435" y="372" class="small">localhost:502</text>
+
+  <rect x="775" y="85" width="280" height="310" class="box"/>
+  <text x="915" y="130" text-anchor="middle" class="title">Node-RED HMI</text>
+  <text x="800" y="175" class="body">• Tank gauge</text>
+  <text x="800" y="215" class="body">• Trend chart</text>
+  <text x="800" y="255" class="body">• Status indicators</text>
+  <text x="800" y="295" class="body">• Operator controls</text>
+  <text x="800" y="345" class="small">Dashboard page</text>
+  <text x="800" y="372" class="small">localhost:1880/ui</text>
+
+  <path d="M325 240 C355 240 380 240 410 240" class="arrow"/>
+  <path d="M690 210 C725 210 740 210 775 210" class="arrow"/>
+  <path d="M775 270 C740 270 725 270 690 270" class="arrow dashed"/>
+
+  <text x="367" y="220" text-anchor="middle" class="small">internal variables</text>
+  <text x="733" y="190" text-anchor="middle" class="small">read level/status</text>
+  <text x="733" y="303" text-anchor="middle" class="small">write setpoints/commands</text>
+
+  <text x="550" y="455" text-anchor="middle" class="body">Three-layer industrial architecture: field devices → PLC controller → HMI dashboard</text>
+</svg>

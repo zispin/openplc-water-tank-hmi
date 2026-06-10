@@ -1,0 +1,13 @@
+Signal,OpenPLC Address,Modbus Type,Modbus Address,Direction,Description
+Tank_Level,%QW0,Holding Register,0,PLC -> HMI,Simulated tank level 0-100 percent
+High_SP,%QW1,Holding Register,1,HMI -> PLC,Pump stop setpoint default 80 percent
+Low_SP,%QW2,Holding Register,2,HMI -> PLC,Pump start setpoint default 30 percent
+Drain_Command,%QW3,Holding Register,3,HMI -> PLC,0 closed nonzero open
+Pump_Status,%QX0.0,Coil,0,PLC -> HMI,Pump running status
+Drain_Valve_Status,%QX0.1,Coil,1,PLC -> HMI,Drain valve open status
+Low_Level_Active,%QX0.2,Coil,2,PLC -> HMI,Low level condition
+High_Level_Active,%QX0.3,Coil,3,PLC -> HMI,High level condition
+LowLow_Alarm,%QX0.4,Coil,4,PLC -> HMI,Level <= 5 percent
+HighHigh_Alarm,%QX0.5,Coil,5,PLC -> HMI,Level >= 95 percent
+Setpoint_Fault,%QX0.6,Coil,6,PLC -> HMI,Invalid setpoint entry
+Auto_Mode,%QX0.7,Coil,7,PLC -> HMI,Automatic mode active

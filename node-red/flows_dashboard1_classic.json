@@ -1,0 +1,711 @@
+[
+  {
+    "id": "flow_water_tank_hmi",
+    "type": "tab",
+    "label": "Water Tank HMI - OpenPLC Modbus",
+    "disabled": false,
+    "info": "Reads OpenPLC simulated tank registers/coils over Modbus TCP and displays a dashboard."
+  },
+  {
+    "id": "ui_tab_water_tank",
+    "type": "ui_tab",
+    "name": "Water Tank HMI",
+    "icon": "dashboard",
+    "order": 1,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "ui_group_process",
+    "type": "ui_group",
+    "name": "Process Overview",
+    "tab": "ui_tab_water_tank",
+    "order": 1,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ui_group_controls",
+    "type": "ui_group",
+    "name": "Operator Controls",
+    "tab": "ui_tab_water_tank",
+    "order": 2,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ui_group_alarms",
+    "type": "ui_group",
+    "name": "Status and Alarms",
+    "tab": "ui_tab_water_tank",
+    "order": 3,
+    "disp": true,
+    "width": "6",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "modbus_client_openplc",
+    "type": "modbus-client",
+    "name": "OpenPLC Runtime - localhost",
+    "clienttype": "tcp",
+    "bufferCommands": true,
+    "stateLogEnabled": false,
+    "queueLogEnabled": false,
+    "failureLogEnabled": true,
+    "tcpHost": "127.0.0.1",
+    "tcpPort": "502",
+    "tcpType": "DEFAULT",
+    "serialPort": "/dev/ttyUSB0",
+    "serialType": "RTU-BUFFERD",
+    "serialBaudrate": "9600",
+    "serialDatabits": "8",
+    "serialStopbits": "1",
+    "serialParity": "none",
+    "serialConnectionDelay": "100",
+    "serialAsciiResponseStartDelimiter": "0x3A",
+    "unit_id": "1",
+    "commandDelay": "1",
+    "clientTimeout": "1000",
+    "reconnectOnTimeout": true,
+    "reconnectTimeout": "2000",
+    "parallelUnitIdsAllowed": true,
+    "showErrors": false,
+    "showWarnings": true,
+    "showLogs": true
+  },
+  {
+    "id": "read_holding_registers",
+    "type": "modbus-read",
+    "z": "flow_water_tank_hmi",
+    "name": "Read HR 0-3: level/setpoints/drain cmd",
+    "topic": "holding_registers",
+    "showStatusActivities": true,
+    "logIOActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "unitid": "1",
+    "dataType": "HoldingRegister",
+    "adr": "0",
+    "quantity": "4",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "server": "modbus_client_openplc",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "x": 190,
+    "y": 100,
+    "wires": [
+      [
+        "parse_holding_registers"
+      ],
+      [
+        "debug_modbus_errors"
+      ]
+    ]
+  },
+  {
+    "id": "parse_holding_registers",
+    "type": "function",
+    "z": "flow_water_tank_hmi",
+    "name": "Parse holding registers",
+    "func": "const p = msg.payload;\nlet data = [];\n\nif (Array.isArray(p)) {\n    data = p;\n} else if (p && Array.isArray(p.data)) {\n    data = p.data;\n}\n\nconst tankLevel = Number(data[0] ?? 0);\nconst highSP = Number(data[1] ?? 0);\nconst lowSP = Number(data[2] ?? 0);\nconst drainCommand = Number(data[3] ?? 0) !== 0;\n\nreturn [\n    { payload: tankLevel, topic: \"Tank Level\" },\n    { payload: tankLevel, topic: \"Tank Level\" },\n    { payload: `${highSP}%`, topic: \"High Setpoint\" },\n    { payload: `${lowSP}%`, topic: \"Low Setpoint\" },\n    { payload: drainCommand ? \"OPEN requested\" : \"CLOSED\", topic: \"Drain Command\" }\n];",
+    "outputs": 5,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 100,
+    "wires": [
+      [
+        "gauge_tank_level"
+      ],
+      [
+        "chart_tank_level"
+      ],
+      [
+        "text_high_sp"
+      ],
+      [
+        "text_low_sp"
+      ],
+      [
+        "text_drain_command"
+      ]
+    ]
+  },
+  {
+    "id": "read_coils",
+    "type": "modbus-read",
+    "z": "flow_water_tank_hmi",
+    "name": "Read Coils 0-7: status/alarm bits",
+    "topic": "coils",
+    "showStatusActivities": true,
+    "logIOActivities": false,
+    "showErrors": true,
+    "showWarnings": true,
+    "unitid": "1",
+    "dataType": "Coil",
+    "adr": "0",
+    "quantity": "8",
+    "rate": "1",
+    "rateUnit": "s",
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "server": "modbus_client_openplc",
+    "useIOFile": false,
+    "ioFile": "",
+    "useIOForPayload": false,
+    "emptyMsgOnFail": false,
+    "x": 180,
+    "y": 360,
+    "wires": [
+      [
+        "parse_coils"
+      ],
+      [
+        "debug_modbus_errors"
+      ]
+    ]
+  },
+  {
+    "id": "parse_coils",
+    "type": "function",
+    "z": "flow_water_tank_hmi",
+    "name": "Parse coils",
+    "func": "const p = msg.payload;\nlet data = [];\n\nif (Array.isArray(p)) {\n    data = p;\n} else if (p && Array.isArray(p.data)) {\n    data = p.data;\n}\n\nfunction bit(index) {\n    const value = data[index];\n    return value === true || value === 1 || value === \"1\" || value === \"true\";\n}\n\nfunction status(label, active, activeText = \"ON\", inactiveText = \"OFF\") {\n    return {\n        topic: label,\n        payload: `${label}: ${active ? activeText : inactiveText}`\n    };\n}\n\nreturn [\n    status(\"Pump\", bit(0), \"RUNNING\", \"STOPPED\"),\n    status(\"Drain Valve\", bit(1), \"OPEN\", \"CLOSED\"),\n    status(\"Low Level\", bit(2), \"ACTIVE\", \"CLEAR\"),\n    status(\"High Level\", bit(3), \"ACTIVE\", \"CLEAR\"),\n    status(\"Low-Low Alarm\", bit(4), \"ALARM\", \"CLEAR\"),\n    status(\"High-High Alarm\", bit(5), \"ALARM\", \"CLEAR\"),\n    status(\"Setpoint Fault\", bit(6), \"FAULT\", \"CLEAR\"),\n    status(\"Auto Mode\", bit(7), \"AUTO\", \"OFF\")\n];",
+    "outputs": 8,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 360,
+    "wires": [
+      [
+        "text_pump_status"
+      ],
+      [
+        "text_drain_status"
+      ],
+      [
+        "text_low_level"
+      ],
+      [
+        "text_high_level"
+      ],
+      [
+        "text_low_low_alarm"
+      ],
+      [
+        "text_high_high_alarm"
+      ],
+      [
+        "text_setpoint_fault"
+      ],
+      [
+        "text_auto_mode"
+      ]
+    ]
+  },
+  {
+    "id": "gauge_tank_level",
+    "type": "ui_gauge",
+    "z": "flow_water_tank_hmi",
+    "name": "Tank Level Gauge",
+    "group": "ui_group_process",
+    "order": 1,
+    "width": 6,
+    "height": 4,
+    "gtype": "gage",
+    "title": "Tank Level",
+    "label": "%",
+    "format": "{{value}}",
+    "min": 0,
+    "max": "100",
+    "colors": [
+      "#00b500",
+      "#e6e600",
+      "#ca3838"
+    ],
+    "seg1": "70",
+    "seg2": "90",
+    "diff": false,
+    "className": "",
+    "x": 760,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "chart_tank_level",
+    "type": "ui_chart",
+    "z": "flow_water_tank_hmi",
+    "name": "Tank Level Trend",
+    "group": "ui_group_process",
+    "order": 2,
+    "width": 6,
+    "height": 4,
+    "label": "Tank Level Trend",
+    "chartType": "line",
+    "legend": "false",
+    "xformat": "HH:mm:ss",
+    "interpolate": "linear",
+    "nodata": "Waiting for Modbus data...",
+    "dot": false,
+    "ymin": "0",
+    "ymax": "100",
+    "removeOlder": "10",
+    "removeOlderPoints": "",
+    "removeOlderUnit": "60",
+    "cutout": 0,
+    "useOneColor": false,
+    "useUTC": false,
+    "colors": [
+      "#1f77b4",
+      "#aec7e8",
+      "#ff7f0e",
+      "#2ca02c",
+      "#98df8a",
+      "#d62728",
+      "#ff9896",
+      "#9467bd",
+      "#c5b0d5"
+    ],
+    "outputs": 1,
+    "className": "",
+    "x": 760,
+    "y": 110,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "text_high_sp",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_controls",
+    "order": 1,
+    "width": 3,
+    "height": 1,
+    "name": "High Setpoint",
+    "label": "High Setpoint",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 750,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "text_low_sp",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_controls",
+    "order": 2,
+    "width": 3,
+    "height": 1,
+    "name": "Low Setpoint",
+    "label": "Low Setpoint",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 750,
+    "y": 210,
+    "wires": []
+  },
+  {
+    "id": "text_drain_command",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_controls",
+    "order": 3,
+    "width": 6,
+    "height": 1,
+    "name": "Drain Command",
+    "label": "Drain Command",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 760,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "text_pump_status",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 1,
+    "width": 3,
+    "height": 1,
+    "name": "Pump",
+    "label": "Pump",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 750,
+    "y": 330,
+    "wires": []
+  },
+  {
+    "id": "text_drain_status",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 2,
+    "width": 3,
+    "height": 1,
+    "name": "Drain Valve",
+    "label": "Drain Valve",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 750,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "text_low_level",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 3,
+    "width": 3,
+    "height": 1,
+    "name": "Low Level",
+    "label": "Low Level",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 750,
+    "y": 430,
+    "wires": []
+  },
+  {
+    "id": "text_high_level",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 4,
+    "width": 3,
+    "height": 1,
+    "name": "High Level",
+    "label": "High Level",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 750,
+    "y": 480,
+    "wires": []
+  },
+  {
+    "id": "text_low_low_alarm",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 5,
+    "width": 3,
+    "height": 1,
+    "name": "Low-Low",
+    "label": "Low-Low",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 1030,
+    "y": 330,
+    "wires": []
+  },
+  {
+    "id": "text_high_high_alarm",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 6,
+    "width": 3,
+    "height": 1,
+    "name": "High-High",
+    "label": "High-High",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 1030,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "text_setpoint_fault",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 7,
+    "width": 3,
+    "height": 1,
+    "name": "Setpoints",
+    "label": "Setpoints",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 1030,
+    "y": 430,
+    "wires": []
+  },
+  {
+    "id": "text_auto_mode",
+    "type": "ui_text",
+    "z": "flow_water_tank_hmi",
+    "group": "ui_group_alarms",
+    "order": 8,
+    "width": 3,
+    "height": 1,
+    "name": "Mode",
+    "label": "Mode",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "className": "",
+    "x": 1030,
+    "y": 480,
+    "wires": []
+  },
+  {
+    "id": "slider_high_sp",
+    "type": "ui_slider",
+    "z": "flow_water_tank_hmi",
+    "name": "High Setpoint Slider",
+    "label": "High Setpoint",
+    "tooltip": "Pump stops when tank level reaches this percentage.",
+    "group": "ui_group_controls",
+    "order": 4,
+    "width": 6,
+    "height": 1,
+    "passthru": true,
+    "outs": "end",
+    "topic": "high_sp",
+    "topicType": "str",
+    "min": 5,
+    "max": 100,
+    "step": 1,
+    "className": "",
+    "x": 180,
+    "y": 620,
+    "wires": [
+      [
+        "write_high_sp_payload"
+      ]
+    ]
+  },
+  {
+    "id": "slider_low_sp",
+    "type": "ui_slider",
+    "z": "flow_water_tank_hmi",
+    "name": "Low Setpoint Slider",
+    "label": "Low Setpoint",
+    "tooltip": "Pump starts when tank level falls to this percentage.",
+    "group": "ui_group_controls",
+    "order": 5,
+    "width": 6,
+    "height": 1,
+    "passthru": true,
+    "outs": "end",
+    "topic": "low_sp",
+    "topicType": "str",
+    "min": 0,
+    "max": 95,
+    "step": 1,
+    "className": "",
+    "x": 180,
+    "y": 680,
+    "wires": [
+      [
+        "write_low_sp_payload"
+      ]
+    ]
+  },
+  {
+    "id": "switch_drain_cmd",
+    "type": "ui_switch",
+    "z": "flow_water_tank_hmi",
+    "name": "Drain Valve Command",
+    "label": "Manual Drain Valve",
+    "tooltip": "Open the simulated drain valve. Pump is inhibited while the drain is open.",
+    "group": "ui_group_controls",
+    "order": 6,
+    "width": 6,
+    "height": 1,
+    "passthru": true,
+    "decouple": "false",
+    "topic": "drain_command",
+    "topicType": "str",
+    "style": "",
+    "onvalue": "true",
+    "onvalueType": "bool",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "false",
+    "offvalueType": "bool",
+    "officon": "",
+    "offcolor": "",
+    "animate": true,
+    "className": "",
+    "x": 180,
+    "y": 740,
+    "wires": [
+      [
+        "write_drain_cmd_payload"
+      ]
+    ]
+  },
+  {
+    "id": "write_high_sp_payload",
+    "type": "function",
+    "z": "flow_water_tank_hmi",
+    "name": "Build Modbus write: High_SP",
+    "func": "let value = Number(msg.payload);\nif (Number.isNaN(value)) { return null; }\nvalue = Math.round(Math.max(5, Math.min(100, value)));\nmsg.payload = { value, fc: 6, unitid: 1, address: 1, quantity: 1 };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 620,
+    "wires": [
+      [
+        "write_high_sp"
+      ]
+    ]
+  },
+  {
+    "id": "write_low_sp_payload",
+    "type": "function",
+    "z": "flow_water_tank_hmi",
+    "name": "Build Modbus write: Low_SP",
+    "func": "let value = Number(msg.payload);\nif (Number.isNaN(value)) { return null; }\nvalue = Math.round(Math.max(0, Math.min(95, value)));\nmsg.payload = { value, fc: 6, unitid: 1, address: 2, quantity: 1 };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 680,
+    "wires": [
+      [
+        "write_low_sp"
+      ]
+    ]
+  },
+  {
+    "id": "write_drain_cmd_payload",
+    "type": "function",
+    "z": "flow_water_tank_hmi",
+    "name": "Build Modbus write: Drain_Command",
+    "func": "const value = msg.payload === true || msg.payload === 1 || msg.payload === \"true\" ? 1 : 0;\nmsg.payload = { value, fc: 6, unitid: 1, address: 3, quantity: 1 };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 740,
+    "wires": [
+      [
+        "write_drain_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "write_high_sp",
+    "type": "modbus-flex-write",
+    "z": "flow_water_tank_hmi",
+    "name": "Write HR1 High_SP",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "server": "modbus_client_openplc",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 720,
+    "y": 620,
+    "wires": [
+      [],
+      [
+        "debug_modbus_errors"
+      ]
+    ]
+  },
+  {
+    "id": "write_low_sp",
+    "type": "modbus-flex-write",
+    "z": "flow_water_tank_hmi",
+    "name": "Write HR2 Low_SP",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "server": "modbus_client_openplc",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 720,
+    "y": 680,
+    "wires": [
+      [],
+      [
+        "debug_modbus_errors"
+      ]
+    ]
+  },
+  {
+    "id": "write_drain_cmd",
+    "type": "modbus-flex-write",
+    "z": "flow_water_tank_hmi",
+    "name": "Write HR3 Drain_Command",
+    "showStatusActivities": true,
+    "showErrors": true,
+    "showWarnings": true,
+    "server": "modbus_client_openplc",
+    "emptyMsgOnFail": false,
+    "keepMsgProperties": false,
+    "delayOnStart": false,
+    "startDelayTime": "",
+    "x": 720,
+    "y": 740,
+    "wires": [
+      [],
+      [
+        "debug_modbus_errors"
+      ]
+    ]
+  },
+  {
+    "id": "debug_modbus_errors",
+    "type": "debug",
+    "z": "flow_water_tank_hmi",
+    "name": "Modbus errors/status",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 1040,
+    "y": 700,
+    "wires": []
+  }
+]
